@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <link rel="icon" href="data:,">
+  <title>RESQ Offline Verification Suite</title>
+  <style>
+    body { margin: 0; padding: 18px; background: #0B1117; color: #F1F5F9; font-family: "Segoe UI", system-ui, sans-serif; }
+    h1 { margin: 0 0 10px; font-size: 18px; letter-spacing: 0.06em; }
+    .bar { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+    button { height: 32px; padding: 0 12px; border: 1px solid #2E4559; border-radius: 3px; background: #111C25; color: #F1F5F9; font-weight: 600; cursor: pointer; }
+    button:hover { border-color: #38BDF8; background: #173245; }
+    #fuzz-status { color: #A8BBCB; font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
+    pre { margin: 0; padding: 12px; background: #111C25; border: 1px solid #1F3040; border-radius: 3px; font-family: ui-monospace, Consolas, monospace; font-size: 12px; line-height: 1.45; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <h1>RESQ — OFFLINE VERIFICATION HARNESS</h1>
+  <div class="bar">
+    <button id="btn-run-det" type="button">Run Deterministic + 120 Paired</button>
+    <button id="btn-run-fuzz-100" type="button">Run Fuzz 100</button>
+    <button id="btn-run-fuzz-1000" type="button">Run Fuzz 1000</button>
+    <span id="fuzz-status">Ready</span>
+  </div>
+  <pre id="results">Running...</pre>
+  <script src="../src/world.js"></script>
+  <script src="../src/planner.js"></script>
+  <script src="../src/mission.js"></script>
+  <script src="fixtures.js"></script>
+  <script src="oracle.js"></script>
+  <script src="fuzz.js"></script>
+  <script src="tests.js"></script>
+</body>
+</html>

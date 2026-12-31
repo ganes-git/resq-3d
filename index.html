@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>RESQ — Search &amp; rescue simulator</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar" role="banner">
+      <div class="brand">
+        <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><path fill="#d95117" d="M12 1h12v11h11v12H24v11H12V24H1V12h11Z"/><path fill="white" d="M9 20l9-8 9 8v5l-9-8-9 8Z"/></svg>
+        <div class="brand-text">
+          <span class="brand-title">RESQ</span>
+          <span class="brand-subtitle">Search &amp; rescue simulator</span>
+        </div>
+      </div>
+
+      <div class="header-status" aria-live="polite">
+        <span id="hdr-scenario" class="meta-scenario">Corridor · b=11</span>
+        <span id="hdr-phase" class="phase-tag phase-explore">Explore</span>
+      </div>
+
+      <div class="controls" role="group" aria-label="Simulation controls">
+        <button id="btn-run" type="button" class="btn btn-primary" aria-label="Run simulation">▶ Run</button>
+        <button id="btn-pause" type="button" class="btn" aria-pressed="false" disabled>Pause</button>
+        <button id="btn-step" type="button" class="btn" aria-label="Step one move">Step</button>
+        <button id="btn-reset" type="button" class="btn" aria-label="Reset scenario">Reset</button>
+        <button id="btn-replay" type="button" class="btn" aria-label="Replay current scenario">Replay</button>
+        <div class="speed-group" role="group" aria-label="Simulation speed">
+          <button id="btn-speed-1x" type="button" class="btn btn-speed is-active" aria-pressed="true" title="About 3 moves per second">1x</button>
+          <button id="btn-speed-3x" type="button" class="btn btn-speed" aria-pressed="false" title="About 8 moves per second">3x</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="map-stage" aria-label="Building floor plan">
+        <div class="stage-head">
+          <span class="stage-title">Search area</span>
+          <div class="stage-head-right">
+            <span id="map-dims" class="stage-meta">9 × 3 · Entrance (0,1) · Reserve 1</span>
+            <button id="btn-proof-toggle" type="button" class="btn-text" aria-expanded="false" aria-controls="proof-drawer">Decision details</button>
+          </div>
+        </div>
+
+        <div id="canvas-wrap" class="canvas-wrap">
+          <canvas id="sim-canvas" aria-label="3D rescue scene. Drag to orbit, scroll to zoom."></canvas>
+          <div class="camera"><span>Drag to orbit</span><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button><button id="top">Top view</button><button id="fit">Reset view</button></div>
+        </div>
+
+        <section id="proof-drawer" class="proof-drawer" aria-label="Decision proof details" hidden>
+          <div class="proof-head">
+            <span class="proof-title">Pre-move snapshot evidence</span>
+            <div class="proof-tabs" role="group" aria-label="Evidence view">
+              <button id="proof-tab-live" type="button" class="proof-tab is-active" aria-pressed="true">Live</button>
+              <button id="proof-tab-turn" type="button" class="proof-tab" aria-pressed="false">Turn</button>
+            </div>
+          </div>
+          <dl id="proof-fields" class="proof-grid"></dl>
+        </section>
+
+        <div class="legend" aria-label="Map key">
+          <span class="legend-item"><i class="swatch swatch-unknown"></i>Unseen</span>
+          <span class="legend-item"><i class="swatch swatch-wall"></i>Wall</span>
+          <span class="legend-item"><i class="swatch swatch-open"></i>Floor</span>
+          <span class="legend-item"><i class="swatch swatch-sensor"></i>Scan</span>
+          <span class="legend-item"><i class="swatch swatch-entrance"></i>Entrance</span>
+          <span class="legend-item"><i class="swatch swatch-person"></i>Survivor</span>
+          <span class="legend-item"><i class="swatch swatch-path"></i><i class="swatch swatch-path-ret"></i>Route home</span>
+          <span class="legend-item"><i class="swatch swatch-robot"></i>Rover</span>
+          <span class="legend-item"><i class="swatch swatch-turn"></i>Turn</span>
+          <span class="legend-item"><i class="swatch swatch-rejected"></i>Rejected</span>
+        </div>
+        <div class="journal"><section class="instrument-section log-section" aria-label="Last three decisions">
+          <div class="section-head">
+            <span class="section-title">Recent steps</span>
+          </div>
+          <ol id="val-log" class="decision-log"></ol>
+        </section>
+
+        <section id="outcome-panel" class="instrument-section outcome-active" aria-live="polite">
+          <div id="outcome-title" class="outcome-title">Paused at entrance</div>
+          <div id="outcome-body" class="outcome-body"></div>
+        </section>
+      </div>
+      </section>
+
+      <aside class="instrument-rail" aria-label="Rover energy and decision log">
+        <section class="instrument-section energy-section" aria-label="Energy budget">
+          <div class="metrics-row">
+            <div class="metric metric-lead">
+              <span class="metric-label">Battery left</span>
+              <span id="val-battery" class="metric-value">11</span>
+            </div>
+            <div class="metric">
+              <span class="metric-label">Steps home</span>
+              <span id="val-home" class="metric-value tone-blue">0</span>
+            </div>
+            <div class="metric">
+              <span class="metric-label">On arrival</span>
+              <span id="val-charge-home" class="metric-value tone-green">11</span>
+            </div>
+          </div>
+
+          <div class="budget-wrap" aria-label="Live battery budget bar">
+            <div id="energy-bar" class="energy-bar" role="img" aria-label="Battery allocated to return path, reserve, and spendable margin">
+              <span id="seg-return" class="seg seg-return"></span>
+              <span id="seg-reserve" class="seg seg-reserve"></span>
+              <span id="seg-spare" class="seg seg-spare"></span>
+            </div>
+            <div id="budget-caption" class="budget-caption">Return 0 · Reserve 1 · Spare 10</div>
+          </div>
+
+          <div class="quiet-stats" aria-label="Mission counters">
+            <span class="qs"><span class="qs-k">Phase</span> <strong id="val-phase" class="qs-v">Explore</strong></span>
+            <span class="qs"><span class="qs-k">Survivors</span> <strong id="val-survivors" class="qs-v">0</strong></span>
+            <span class="qs"><span class="qs-k">Steps</span> <strong id="val-steps" class="qs-v">0</strong></span>
+            <span class="qs"><span class="qs-k">Margin</span> <strong id="val-margin" class="qs-v">10</strong></span>
+          </div>
+        </section>
+
+        <section id="turn-block" class="instrument-section decision-section turn-idle" aria-label="Active and turn decision">
+          <div class="section-head">
+            <span class="section-title">Rover decision</span>
+            <span id="hold-indicator" class="hold-tag" hidden>HOLD 2.0s</span>
+          </div>
+          <p id="val-decision" class="decision-text">Ready at the entrance.</p>
+          <div id="val-decision-formula" class="mono-line">1 + 1 + 1 = 3 &lt;= 11</div>
+
+          <div class="turn-divider">
+            <div class="section-head turn-head">
+              <span class="section-title turn-label">Why it turned back</span>
+            </div>
+            <div id="turn-equation" class="turn-equation" hidden></div>
+            <p id="val-turn-reason" class="turn-text">Still exploring within reserve.</p>
+            <div id="val-turn-breakdown" class="breakdown-line"></div>
+            <div id="val-turn-compare" class="mono-line">—</div>
+          </div>
+        </section>
+
+        <section class="instrument-section challenge-section" aria-label="One-unit corridor comparison">
+          <div class="section-head">
+            <span class="section-title">Corridor comparison</span>
+            <button id="btn-clear-compare" type="button" class="btn-text-quiet" aria-label="Clear comparison table">Clear</button>
+          </div>
+          <table class="compare-table" id="compare-table">
+            <thead>
+              <tr>
+                <th scope="col">Charge</th>
+                <th scope="col">Furthest</th>
+                <th scope="col">Located</th>
+                <th scope="col">Charge left</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr data-bat="11"><td>11 units</td><td class="c-furthest">—</td><td class="c-located">—</td><td class="c-returned">—</td></tr>
+              <tr data-bat="12"><td>12 units</td><td class="c-furthest">—</td><td class="c-located">—</td><td class="c-returned">—</td></tr>
+              <tr data-bat="13"><td>13 units</td><td class="c-furthest">—</td><td class="c-located">—</td><td class="c-returned">—</td></tr>
+            </tbody>
+          </table>
+        </section>
+
+        </aside>
+    </main>
+
+    <footer class="preset-bar" role="contentinfo" aria-label="Scenario presets and custom runs">
+      <div class="preset-row">
+        <span class="preset-label">Scenarios</span>
+        <div class="preset-buttons" role="group" aria-label="One-click scenario presets">
+          <button type="button" class="btn btn-preset is-active" data-preset="corridor11" aria-pressed="true">11 units</button>
+          <button type="button" class="btn btn-preset" data-preset="corridor12" aria-pressed="false">12 units</button>
+          <button type="button" class="btn btn-preset" data-preset="corridor13" aria-pressed="false">13 units</button>
+          <button type="button" class="btn btn-preset" data-preset="aroundWall23" aria-pressed="false">Around the Wall</button>
+          <button type="button" class="btn btn-preset" data-preset="battery1" aria-pressed="false">One Unit</button>
+          <button type="button" class="btn btn-preset" data-preset="judgeSeed" aria-pressed="false">Judge Seed</button>
+        </div>
+        <span id="footer-detail" class="footer-detail">Pos (0,1) · 3 moves/s</span>
+      </div>
+
+      <div class="custom-row">
+        <form id="form-corridor" class="inline-form" novalidate>
+          <label for="input-corridor-bat">Corridor charge</label>
+          <input id="input-corridor-bat" class="num-input num-sm" type="text" inputmode="numeric" value="11" autocomplete="off" aria-describedby="input-error">
+          <button id="btn-corridor-custom" type="submit" class="btn btn-xs">Run</button>
+        </form>
+        <span class="sep" aria-hidden="true">/</span>
+        <form id="form-judge" class="inline-form" novalidate>
+          <label for="input-judge-seed">Seed</label>
+          <input id="input-judge-seed" class="num-input num-lg" type="text" inputmode="numeric" value="0" autocomplete="off" aria-label="Judge seed 0 to 4294967295" aria-describedby="input-error">
+          <label for="input-judge-bat">Charge</label>
+          <input id="input-judge-bat" class="num-input num-sm" type="text" inputmode="numeric" value="80" autocomplete="off" aria-label="Judge battery 1 to 10000" aria-describedby="input-error">
+          <button id="btn-judge-run" type="submit" class="btn btn-xs">Run seed</button>
+        </form>
+        <span class="shortcut-hint" aria-hidden="true">Space · → Step · R Reset</span>
+        <span id="input-error" class="validation-msg" role="alert" aria-live="assertive"></span>
+      </div>
+    </footer>
+  </div>
+
+  <script src="src/world.js"></script>
+  <script src="src/planner.js"></script>
+  <script src="src/mission.js"></script>
+  <script src="vendor/three.min.js"></script>
+  <script src="src/view.js"></script>
+  <script src="src/main.js"></script>
+</body>
+</html>

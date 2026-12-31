@@ -1,0 +1,8 @@
+backup/*
+reports/*
+release/*
+!**/.gitkeep
+node_modules/
+RESQ_3D_Preview.png
+.DS_Store
+Thumbs.db
